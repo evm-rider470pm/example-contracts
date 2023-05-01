@@ -1,6 +1,8 @@
 import { task } from "hardhat/config";
 import { HardhatRuntimeEnvironment } from "hardhat/types";
 
+const contractName = "Withdraw";
+
 const main = async (args: any, hre: HardhatRuntimeEnvironment) => {
   if (hre.network.name !== "athens") {
     throw new Error(
@@ -11,13 +13,13 @@ const main = async (args: any, hre: HardhatRuntimeEnvironment) => {
   const [signer] = await hre.ethers.getSigners();
   console.log(`🔑 Using account: ${signer.address}\n`);
 
-  const contract = await hre.ethers.getContractFactory("Withdraw");
-  const withdraw = await contract.deploy();
-  await withdraw.deployed();
+  const factory = await hre.ethers.getContractFactory(contractName);
+  const contract = await factory.deploy();
+  await contract.deployed();
 
   console.log(`🚀 Successfully deployed contract on ZetaChain.
-📜 Contract address: ${withdraw.address}
-🌍 Explorer: https://explorer.zetachain.com/address/${withdraw.address}
+📜 Contract address: ${contract.address}
+🌍 Explorer: https://explorer.zetachain.com/address/${contract.address}
 `);
 };
 
