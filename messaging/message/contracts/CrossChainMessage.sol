@@ -7,29 +7,19 @@ import "@zetachain/protocol-contracts/contracts/evm/tools/ZetaInteractor.sol";
 import "@zetachain/protocol-contracts/contracts/evm/interfaces/ZetaInterfaces.sol";
 
 contract CrossChainMessage is ZetaInteractor, ZetaReceiver {
-    error InvalidMessageType();
 
     event CrossChainMessageEvent(string);
     event CrossChainMessageRevertedEvent(string);
 
-    bytes32 public constant CROSS_CHAIN_MESSAGE_MESSAGE_TYPE =
-        keccak256("CROSS_CHAIN_CROSS_CHAIN_MESSAGE");
     ZetaTokenConsumer private immutable _zetaConsumer;
     IERC20 internal immutable _zetaToken;
 
-    constructor(
-        address connectorAddress,
-        address zetaTokenAddress,
-        address zetaConsumerAddress
-    ) ZetaInteractor(connectorAddress) {
+    constructor(address connectorAddress, address zetaTokenAddress, address zetaConsumerAddress) ZetaInteractor(connectorAddress) {
         _zetaToken = IERC20(zetaTokenAddress);
         _zetaConsumer = ZetaTokenConsumer(zetaConsumerAddress);
     }
 
-    function sendMessage(
-        uint256 destinationChainId,
-        string memory message
-    ) external payable {
+    function sendMessage(uint256 destinationChainId, string memory message) external payable {
         if (!_isValidChainId(destinationChainId))
             revert InvalidDestinationChainId();
 
@@ -44,23 +34,20 @@ contract CrossChainMessage is ZetaInteractor, ZetaReceiver {
                 destinationChainId: destinationChainId,
                 destinationAddress: interactorsByChainId[destinationChainId],
                 destinationGasLimit: 300000,
-                message: abi.encode(CROSS_CHAIN_MESSAGE_MESSAGE_TYPE, message),
+                message: abi.encode(message),
                 zetaValueAndGas: zetaValueAndGas,
                 zetaParams: abi.encode("")
             })
         );
     }
 
+
     function onZetaMessage(
         ZetaInterfaces.ZetaMessage calldata zetaMessage
     ) external override isValidMessageCall(zetaMessage) {
-        (bytes32 messageType, string memory message) = abi.decode(
-            zetaMessage.message,
-            (bytes32, string)
+        (string memory message ) = abi.decode(
+            zetaMessage.message, (string)
         );
-
-        if (messageType != CROSS_CHAIN_MESSAGE_MESSAGE_TYPE)
-            revert InvalidMessageType();
 
         emit CrossChainMessageEvent(message);
     }
@@ -68,14 +55,12 @@ contract CrossChainMessage is ZetaInteractor, ZetaReceiver {
     function onZetaRevert(
         ZetaInterfaces.ZetaRevert calldata zetaRevert
     ) external override isValidRevertCall(zetaRevert) {
-        (bytes32 messageType, string memory message) = abi.decode(
+        (string memory message) = abi.decode(
             zetaRevert.message,
-            (bytes32, string)
+            (string)
         );
-
-        if (messageType != CROSS_CHAIN_MESSAGE_MESSAGE_TYPE)
-            revert InvalidMessageType();
 
         emit CrossChainMessageRevertedEvent(message);
     }
+
 }
