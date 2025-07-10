@@ -16,7 +16,7 @@ jobs:
       - name: Set up Test Matrix
         id: set-matrix
         run: |
-          test_dirs=$(find examples/*/scripts -type f -name 'localnet.sh' -exec dirname {} \; | xargs dirname)
+          test_dirs=$(find examples/*/test -type f -name '*.t.sol' -exec dirname {} \; | xargs dirname)
           matrix_json=$(echo "$test_dirs" | jq -R '{"example-dir": .}' | jq -s . | jq -c .)
           echo "matrix=$matrix_json" >> $GITHUB_OUTPUT
 
@@ -35,12 +35,9 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
-      - name: Install Anchor (Solana)
-        uses: metadaoproject/setup-anchor@v3.1
-
       - name: Run Test Script
         run: |
           cd "${{ matrix.example-dir }}"
           yarn
-          chmod +x ./scripts/localnet.sh
-          ./scripts/localnet.sh start
+          forge soldeer update
+          forge test
